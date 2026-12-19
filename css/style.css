@@ -1,0 +1,459 @@
+/* Snowman Builder
+   A cut-paper look: flat paper colours, a little grain, and a dark offset
+   under each card and button so they sit on the scene like layered paper.
+   The scene fills the window; every menu is a paper card over it, scaled to
+   fit (see fit() in ui.js) so nothing is cut off and nothing scrolls. */
+
+:root {
+    --ink: #1f2438;
+    --paper: #fbf4e6;
+    --navy: #1d2550;
+    --font: 'Baloo 2', 'Segoe UI Rounded', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --lift: 4px 5px 0 rgba(20, 16, 44, 0.45);
+    --focus: #ffd700;
+    --focus-ink: #1a1008;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: #121a4a;
+}
+
+body {
+    font-family: var(--font);
+    color: #fff;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+}
+
+#sb { position: fixed; inset: 0; }
+
+.sb-stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+.sb-btn {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    cursor: pointer;
+    position: relative;
+    transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.sb-icon { width: 30px; height: 30px; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.sb-dot, .sb-fill { fill: currentColor; stroke: none; }
+
+/* ------------------------------------------------------------ the screens */
+
+.sb-screen {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    background: radial-gradient(ellipse at center, rgba(10, 12, 40, 0.1), rgba(10, 12, 40, 0.5));
+    overflow: hidden;
+}
+
+.sb-screen.show { display: flex; }
+
+.sb-card {
+    position: relative;
+    flex: none;
+    width: min(780px, 94vw);
+    padding: 20px 24px 24px;
+    border-radius: 14px;
+    background: var(--grain), var(--navy);
+    box-shadow: 8px 10px 0 rgba(8, 8, 26, 0.5);
+    transform: scale(var(--card-scale, 1));
+    transform-origin: center center;
+    animation: sb-card-in 280ms cubic-bezier(.2, .9, .3, 1.2);
+}
+
+.sb-card-narrow { width: min(560px, 94vw); }
+
+@keyframes sb-card-in {
+    from { translate: 0 14px; opacity: 0; }
+    to { translate: 0 0; opacity: 1; }
+}
+
+.sb-title {
+    margin: 0 0 14px;
+    font-size: clamp(30px, 4.4vw, 44px);
+    font-weight: 800;
+    line-height: 1.05;
+    text-align: center;
+    color: var(--paper);
+}
+
+.sb-sub {
+    margin: 2px 0 16px;
+    text-align: center;
+    color: #d8def5;
+    font-size: clamp(18px, 2.4vw, 24px);
+    font-weight: 700;
+}
+
+.sb-scan-status { min-block-size: 0; position: absolute; top: 10px; right: 14px; padding: 0; z-index: 3; }
+.sb-hud .sb-scan-status { top: max(14px, env(safe-area-inset-top)); left: 14px; right: auto; }
+
+/* --------------------------------------------------------------- main menu */
+
+.sb-brand { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 4px; }
+
+.sb-logo {
+    width: clamp(56px, 8vw, 74px);
+    height: clamp(56px, 8vw, 74px);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #2a4c8f;
+    background: var(--grain), #eaf2ff;
+    box-shadow: var(--lift);
+    rotate: -6deg;
+}
+
+.sb-logo .sb-icon { width: 70%; height: 70%; stroke-width: 3.2; }
+
+.sb-brand-title {
+    margin: 0;
+    font-size: clamp(36px, 6vw, 62px);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--paper);
+    text-shadow: 3px 4px 0 rgba(8, 8, 26, 0.6);
+}
+
+.sb-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(12px, 2vw, 20px);
+    margin-bottom: clamp(14px, 2vw, 20px);
+}
+
+.sb-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 9px 9px 12px;
+    border-radius: 12px;
+    color: var(--ink);
+    background: var(--grain), var(--paper);
+    box-shadow: var(--lift);
+}
+
+.sb-tile:nth-child(1) { rotate: -0.6deg; }
+.sb-tile:nth-child(2) { rotate: 0.6deg; }
+.sb-tile:active { transform: translate(3px, 4px); box-shadow: 1px 1px 0 rgba(20, 16, 44, 0.45); }
+
+.sb-pic {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 440 / 250;
+    max-height: 22vh;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 6px;
+}
+
+.sb-tile-label { font-size: clamp(24px, 3.4vw, 34px); font-weight: 800; line-height: 1.05; }
+.sb-tile-sub { font-size: clamp(15px, 1.8vw, 19px); font-weight: 700; color: #4a4f66; line-height: 1.2; }
+
+.sb-util {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(10px, 1.6vw, 16px);
+}
+
+/* Four buttons share this row, so each has its icon above its words:
+   the label gets the button's whole width and never runs past its edge. */
+.sb-util .sb-menu-item {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 8px;
+    text-align: center;
+    font-size: clamp(16px, 2vw, 22px);
+}
+
+.sb-util .sb-menu-label { flex: none; max-width: 100%; overflow-wrap: anywhere; }
+.sb-util .sb-icon-chip { width: 40px; height: 40px; }
+
+/* ------------------------------------------------------------- menu items */
+
+.sb-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: clamp(64px, 8.6vh, 78px);
+    padding: 8px 16px;
+    border-radius: 12px;
+    color: #fff;
+    font-size: clamp(18px, 2.3vw, 24px);
+    font-weight: 800;
+    text-align: left;
+    line-height: 1.1;
+    background: var(--grain), #4a5568;
+    box-shadow: var(--lift);
+}
+
+.sb-menu-item:active { transform: translate(3px, 4px); box-shadow: 1px 1px 0 rgba(20, 16, 44, 0.45); }
+
+[data-tone="teal"] { background: var(--grain), #157a72; }
+[data-tone="plum"] { background: var(--grain), #7f3a9e; }
+[data-tone="slate"] { background: var(--grain), #3f4a60; }
+[data-tone="green"] { background: var(--grain), #1f7f44; }
+[data-tone="blue"] { background: var(--grain), #2853c7; }
+[data-tone="help"] { background: var(--grain), #b4441a; }
+[data-tone="build"] { background: var(--grain), #2a5fc4; }
+
+.sb-menu-label { flex: 1; }
+
+.sb-icon-chip {
+    flex: none;
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.sb-list { display: grid; gap: 14px; }
+
+/* ----------------------------------------------------------------- settings */
+
+.sb-card-settings { width: min(980px, 96vw); }
+
+.sb-settings-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+}
+
+.sb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: clamp(64px, 7.6vh, 72px);
+    padding: 8px 18px;
+    border-radius: 10px;
+    color: var(--ink);
+    background: var(--grain), var(--paper);
+    box-shadow: var(--lift);
+    font-size: clamp(17px, 2vw, 22px);
+    text-align: left;
+}
+
+.sb-row-label { font-weight: 800; }
+.sb-row-value { font-weight: 800; color: #2a4c8f; text-align: right; }
+.sb-row-nav { color: #fff; background: var(--grain), #3f4a60; grid-column: 1 / -1; justify-content: center; }
+
+/* Reset Progress, armed: a thick red edge and the words "Are you sure?" */
+.sb-row.sb-armed { background: var(--grain), #ffe1dc; box-shadow: inset 0 0 0 4px #b3261e, var(--lift); }
+.sb-row.sb-armed .sb-row-value { color: #b3261e; }
+
+@media (max-aspect-ratio: 1/1) {
+    .sb-settings-list { grid-template-columns: 1fr; }
+    .sb-row-nav { grid-column: auto; }
+}
+
+/* -------------------------------------------------------------- how to play */
+
+.sb-help-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    padding: 8px 14px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--paper);
+    font-size: clamp(30px, 4.4vw, 44px);
+    font-weight: 800;
+}
+
+.sb-help-body p {
+    margin: 0 0 10px;
+    font-size: clamp(18px, 2.3vw, 23px);
+    line-height: 1.35;
+    color: #eef1ff;
+}
+
+.sb-help-body b { color: #ffe17a; }
+.sb-help-body + .sb-menu-item { margin-top: 14px; width: 100%; }
+
+/* -------------------------------------------------------------------- play */
+
+.sb-hud { position: fixed; inset: 0; display: none; pointer-events: none; }
+.sb-hud.show { display: block; }
+.sb-hud .sb-btn { pointer-events: auto; }
+
+.sb-banner {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    left: 50%;
+    translate: -50% 0;
+    rotate: -1deg;
+    max-width: calc(100vw - 200px);
+    padding: 6px 26px 8px;
+    border-radius: 8px;
+    text-align: center;
+    color: var(--ink);
+    background: var(--grain), var(--paper);
+    box-shadow: var(--lift);
+}
+
+.sb-banner-main { font-size: clamp(22px, 3.4vw, 34px); font-weight: 800; line-height: 1.1; }
+.sb-banner-sub { font-size: clamp(14px, 1.7vw, 18px); font-weight: 700; color: #4a4f66; line-height: 1.2; }
+
+.sb-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 12px max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    gap: clamp(8px, 1.4vw, 16px);
+    background: linear-gradient(rgba(10, 14, 40, 0), rgba(10, 14, 40, 0.42) 35%);
+}
+
+.sb-bar-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 76px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-weight: 800;
+    line-height: 1.1;
+    color: #fff;
+    box-shadow: var(--lift);
+}
+
+.sb-bar-btn:active { transform: translate(3px, 4px); box-shadow: 1px 1px 0 rgba(20, 16, 44, 0.45); }
+
+/* Build and Add: big, so they are easy to find and easy to tap. */
+.sb-big {
+    flex-direction: row;
+    gap: 14px;
+    min-width: min(360px, 58vw);
+    min-height: 96px;
+    padding: 10px 34px;
+    font-size: clamp(26px, 3.6vw, 36px);
+}
+
+.sb-big .sb-icon { width: 44px; height: 44px; }
+
+.sb-big.bump { animation: sb-bump 260ms ease; }
+@keyframes sb-bump {
+    0% { transform: scale(1); }
+    40% { transform: scale(0.92, 0.86); }
+    100% { transform: scale(1); }
+}
+
+.sb-pause {
+    flex: none;
+    width: 108px;
+    font-size: 18px;
+}
+
+.sb-pause .sb-icon { width: 34px; height: 34px; }
+
+.sb-wide {
+    flex-direction: row;
+    gap: 12px;
+    min-width: min(260px, 36vw);
+    font-size: clamp(20px, 2.6vw, 28px);
+}
+
+.sb-wide .sb-icon { width: 36px; height: 36px; }
+
+/* A choice: a picture of it, then its name, on paper. */
+.sb-choice {
+    flex: 1 1 0;
+    max-width: 196px;
+    min-width: 0;
+    padding: 7px 7px 8px;
+    color: var(--ink);
+    background: var(--grain), var(--paper);
+    font-size: clamp(16px, 1.9vw, 21px);
+    text-align: center;
+}
+
+.sb-thumb {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 256 / 160;
+    max-height: 15vh;
+    object-fit: contain;
+    border-radius: 7px;
+}
+
+.sb-bar-label { display: block; }
+
+/* My Snowmen: up to four buttons sharing the row. */
+.sb-bar[data-layout="gallery"] .sb-wide { flex: 1 1 0; min-width: 0; max-width: 250px; }
+
+/* Six choices on a narrow screen: two rows of three. */
+@media (max-width: 760px) {
+    .sb-bar[data-layout="gallery"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sb-bar[data-layout="gallery"] .sb-wide { max-width: none; }
+    .sb-bar[data-layout="choices"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sb-bar[data-layout="choices"] .sb-choice, .sb-bar[data-layout="choices"] .sb-pause { max-width: none; width: auto; }
+    .sb-banner { max-width: calc(100vw - 120px); }
+}
+
+/* --------------------------------------------------------------- highlight
+   Colour, then a ring of dark ink outside it, so the highlight has an edge
+   on any background. It also lifts, so it is never colour alone. */
+
+.sb-focus {
+    outline: 7px solid var(--focus) !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 11px var(--focus-ink), 0 10px 26px rgba(0, 0, 0, 0.45) !important;
+    translate: 0 -4px;
+    z-index: 2;
+}
+
+.sb-banner.sb-focus { translate: -50% -4px; }
+
+/* Auto Scan paused by the Space brake: the same highlight, dotted. */
+.sb-focus[data-narbe-scan-paused] { outline-style: dotted !important; }
+
+/* ---------------------------------------------------------------- smaller */
+
+@media (max-width: 560px) {
+    .sb-card { padding: 16px 14px 18px; }
+    .sb-util { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sb-util .sb-menu-item { gap: 4px; padding: 8px 6px; font-size: 16px; }
+    .sb-pause { width: 88px; }
+}
+
+@media (max-height: 560px) {
+    .sb-big { min-height: 76px; }
+    .sb-thumb { max-height: 11vh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sb-card { animation: none; }
+    .sb-big.bump { animation: none; }
+}

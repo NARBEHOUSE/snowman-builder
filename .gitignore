@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+
+# Starter-kit files kept on this computer only, never uploaded (see AGENTS.md, "What gets uploaded").
+demo/
+hub-reference/
+CHECKLIST.md
+PUBLISH.md
